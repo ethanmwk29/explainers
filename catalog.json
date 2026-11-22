@@ -104,6 +104,18 @@
     ]
   },
   {
+    "id": "music",
+    "title": "Music",
+    "blurb": "How sounds are made and shaped, with instruments you can play in the browser.",
+    "explainers": [
+      {
+        "slug": "synths",
+        "title": "How synths work",
+        "blurb": "Oscillators, wavetables, filters, envelopes, LFOs, and FM, with playable demos grounded in Ableton's Wavetable and Operator."
+      }
+    ]
+  },
+  {
     "id": "drake",
     "title": "Drake",
     "image": "drake/drake.webp",

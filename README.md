@@ -21,6 +21,9 @@ Small, interactive explainers, served with GitHub Pages at https://ethanmwk29.gi
 - [Strong bridges and dominators](https://ethanmwk29.github.io/explainers/data-structures-algorithms/strong-bridges/): the edges that hold a strongly connected graph together.
 - [Shortest paths](https://ethanmwk29.github.io/explainers/data-structures-algorithms/shortest-paths/): BFS, Dijkstra and Bellman–Ford.
 
+**Music**
+- [How synths work](https://ethanmwk29.github.io/explainers/music/synths/): oscillators, wavetables, filters, envelopes, LFOs and FM, with playable demos grounded in Ableton's Wavetable and Operator.
+
 Code examples on the explainer pages are written in Go.
 
 ## Layout

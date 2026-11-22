@@ -1,0 +1,1212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How Synths Work</title>
+  <meta name="description" content="Oscillators, wavetables, filters, envelopes, LFOs, and FM synthesis, with playable demos grounded in Ableton's Wavetable and Operator.">
+  <link rel="stylesheet" href="../../style.css?v=6">
+  <script src="../../theme.js"></script>
+  <style>
+    :root { --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #c98500; --key-w: #ffffff; --key-b: #2b2a27; --key-down: #c9c2f5; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) { --s1: #5b9bef; --s2: #ef7f50; --s3: #2ec48c; --s4: #e0a628; --key-w: #e4e2dc; --key-b: #0d0d0c; --key-down: #8f84ea; }
+    }
+    :root[data-theme="dark"] { --s1: #5b9bef; --s2: #ef7f50; --s3: #2ec48c; --s4: #e0a628; --key-w: #e4e2dc; --key-b: #0d0d0c; --key-down: #8f84ea; }
+
+    .wide { width: min(1100px, calc(100vw - 32px)); margin: 1.4em 0 2em; position: relative; left: 50%; transform: translateX(-50%); }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; min-width: 0; }
+    .panel h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 10px; font-weight: 600; }
+    .rules { padding-left: 1.2em; }
+    .rules li { margin-bottom: 0.5em; }
+    main h3 { margin: 1.8em 0 0.4em; font-size: 1.15rem; }
+    table.cmp { border-collapse: collapse; width: 100%; font-size: 0.93rem; margin: 0.6em 0 1.2em; }
+    .cmp th, .cmp td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .cmp thead th { color: var(--muted); font-weight: 600; font-size: 0.82rem; }
+    .table-wrap { overflow-x: auto; }
+    .cite { font-size: 0.92rem; color: var(--muted); }
+    .ableton { border-left: 4px solid var(--accent); background: var(--surface); border-radius: 0 var(--radius) var(--radius) 0; padding: 12px 16px; margin: 1em 0 1.4em; }
+    .ableton h4 { margin: 0 0 6px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: .07em; color: var(--accent); }
+    .ableton p { margin: 0 0 8px; }
+    .ableton p:last-child, .ableton ul:last-child { margin-bottom: 0; }
+    .ableton ul { margin: 0 0 8px; padding-left: 1.2em; }
+
+    /* ---------- Sound bar ---------- */
+    .soundbar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 0.92rem; }
+    .soundbar input[type=range] { width: 140px; }
+    .soundbar .muted { color: var(--muted); font-size: 0.85rem; }
+    kbd { font-family: var(--mono); font-size: 0.82em; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--surface-2); }
+
+    /* ---------- Demo cards ---------- */
+    .demo { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+    .demo > * { min-width: 0; }
+    @media (max-width: 820px) { .demo { grid-template-columns: minmax(0, 1fr); } }
+    .viz { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; }
+    .viz svg { display: block; width: 100%; height: auto; }
+    .viz-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; margin: 0 0 4px 2px; }
+    svg text { font-family: var(--sans); }
+    .wave { fill: none; stroke: var(--s1); stroke-width: 2.4; stroke-linejoin: round; }
+    .wave.alt { stroke: var(--s2); }
+    .axis { stroke: var(--border); stroke-width: 1.2; }
+    .tick { font-size: 10.5px; fill: var(--muted); }
+    .bar { fill: var(--s1); }
+    .bar.ghost { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 2; opacity: 0.7; }
+    .curve { fill: none; stroke: var(--s2); stroke-width: 2.4; }
+    .env { fill: color-mix(in srgb, var(--s3) 16%, transparent); stroke: var(--s3); stroke-width: 2.4; stroke-linejoin: round; }
+    .dot { fill: var(--s2); stroke: var(--surface); stroke-width: 2; }
+    .seglabel { font-size: 12px; font-weight: 700; fill: var(--muted); text-anchor: middle; }
+    .controls { display: grid; gap: 12px; }
+    .ctl label, .ctl .lbl { display: flex; justify-content: space-between; gap: 8px; font-size: 0.88rem; font-weight: 600; margin-bottom: 3px; }
+    .ctl .val { font-family: var(--mono); font-weight: 400; color: var(--muted); font-size: 0.82rem; }
+    .ctl input[type=range] { width: 100%; accent-color: var(--accent); }
+    .ctl .help { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+    .seg button { font-size: 0.86rem; padding: 0.3em 0.75em; }
+    .seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    .check { display: flex; gap: 8px; align-items: center; font-size: 0.88rem; font-weight: 600; }
+    .check input { accent-color: var(--accent); width: 16px; height: 16px; }
+    .frames { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin-top: 6px; }
+    .frames button { padding: 2px; border-radius: 6px; background: var(--bg); }
+    .frames button svg { display: block; width: 100%; height: auto; }
+    .frames button span { display: block; font-size: 0.68rem; color: var(--muted); }
+    .frames button.near { border-color: var(--accent); }
+    .frames .wave { stroke-width: 3; }
+
+    /* ---------- Keyboard ---------- */
+    .kb-row { display: flex; gap: 10px; align-items: stretch; margin-top: 14px; flex-wrap: wrap; }
+    .kb-row .side { display: flex; flex-direction: column; gap: 6px; justify-content: center; }
+    .kb-row .side button { font-size: 0.85rem; padding: 0.35em 0.8em; white-space: nowrap; }
+    .kb-row .side button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    .kb { position: relative; display: flex; height: 112px; flex: 1 1 320px; min-width: 0; user-select: none; -webkit-user-select: none; touch-action: none; }
+    .kb .w { flex: 1; background: var(--key-w); border: 1px solid var(--border); border-radius: 0 0 6px 6px; margin-right: 2px; position: relative; padding: 0; }
+    .kb .w span { position: absolute; bottom: 6px; left: 0; right: 0; text-align: center; font-size: 0.68rem; color: #77736a; font-family: var(--mono); pointer-events: none; }
+    .kb .b { position: absolute; top: 0; height: 62%; background: var(--key-b); border: 1px solid var(--key-b); border-radius: 0 0 5px 5px; z-index: 2; padding: 0; }
+    .kb .b span { position: absolute; bottom: 4px; left: 0; right: 0; text-align: center; font-size: 0.62rem; color: #b5b0a5; font-family: var(--mono); pointer-events: none; }
+    .kb .down { background: var(--key-down) !important; }
+    .kb button:hover { border-color: var(--border); }
+    .kb button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .kb-hint { font-size: 0.8rem; color: var(--muted); margin-top: 6px; }
+    .active-card { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent); }
+
+    /* ---------- Diagrams ---------- */
+    .chain svg, .algos svg { display: block; width: 100%; height: auto; }
+    .chain .box rect, .algos .op rect { fill: var(--surface); stroke: var(--text); stroke-width: 2; }
+    .chain .box text { font-size: 15px; font-weight: 700; fill: var(--text); text-anchor: middle; dominant-baseline: central; }
+    .chain .sub { font-size: 11.5px; fill: var(--muted); text-anchor: middle; }
+    .chain .mod rect { stroke: var(--s3); stroke-dasharray: 5 4; }
+    .chain .flow { stroke: var(--text); stroke-width: 2; fill: none; }
+    .chain .modline { stroke: var(--s3); stroke-width: 2; fill: none; stroke-dasharray: 5 4; }
+    .algos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 720px) { .algos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .algos figure { margin: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px; }
+    .algos figcaption { font-size: 0.82rem; text-align: center; margin-top: 4px; }
+    .algos figcaption b { display: block; }
+    .algos .op text { font-size: 15px; font-weight: 700; fill: var(--text); text-anchor: middle; dominant-baseline: central; }
+    .algos .op.car rect { fill: color-mix(in srgb, var(--s1) 18%, var(--surface)); stroke: var(--s1); }
+    .algos .arrow { stroke: var(--s2); stroke-width: 2.2; fill: none; }
+    .algos .out { stroke: var(--muted); stroke-width: 2; }
+    .algos .outlbl { font-size: 11px; fill: var(--muted); text-anchor: middle; }
+    .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .presets button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    .recipe h4 { margin: 0 0 6px; font-size: 1rem; }
+    .recipe p { margin: 0 0 8px; font-size: 0.93rem; }
+    .recipe .tag { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); }
+  </style>
+</head>
+<body>
+  <main>
+    <nav class="crumbs"><a href="../../">Explainers</a><span>/</span><a href="../">Music</a></nav>
+    <h1>How synths work</h1>
+    <p class="lede">Every synthesizer does three things: it makes a raw sound, shapes it, and changes it over time. Once you can see those three jobs, any synth's wall of knobs becomes readable.</p>
+    <p>This page builds the idea up one piece at a time, with a small playable synth for each piece, and points at where each piece lives in two of Ableton Live's instruments: <strong>Wavetable</strong>, which starts from rich waveforms and shapes them, and <strong>Operator</strong>, which builds rich sounds out of simple sine waves with FM.</p>
+
+    <div class="panel soundbar" role="group" aria-label="Sound settings">
+      <span>🔊 This page makes sound.</span>
+      <label>Volume <input type="range" id="volume" min="0" max="1" step="0.01" value="0.5" aria-label="Volume"></label>
+      <span class="muted">Click the keys, or use <kbd>A</kbd>–<kbd>K</kbd> on your keyboard for the demo you last touched. On an iPhone, turn off silent mode.</span>
+    </div>
+
+    <h2>The signal chain</h2>
+    <p>Most synths follow the same path. An <strong>oscillator</strong> makes a tone. A <strong>filter</strong> shapes its tone color. An <strong>amplifier</strong> sets how loud it is. Then <strong>modulators</strong> (envelopes and LFOs) turn those knobs automatically, so the sound moves instead of sitting still.</p>
+    <div class="chain panel" aria-hidden="true">
+      <svg viewBox="0 0 640 196">
+        <g class="box"><rect x="10" y="28" width="140" height="54" rx="10"/><text x="80" y="55">Oscillator</text></g>
+        <text class="sub" x="80" y="16">makes the raw tone</text>
+        <g class="box"><rect x="200" y="28" width="120" height="54" rx="10"/><text x="260" y="55">Filter</text></g>
+        <text class="sub" x="260" y="16">shapes its color</text>
+        <g class="box"><rect x="370" y="28" width="130" height="54" rx="10"/><text x="435" y="55">Amplifier</text></g>
+        <text class="sub" x="435" y="16">sets its loudness</text>
+        <g class="box"><rect x="550" y="28" width="80" height="54" rx="10"/><text x="590" y="55">Out</text></g>
+        <path class="flow" d="M150 55 H192 M186 49 L194 55 L186 61 M320 55 H362 M356 49 L364 55 L356 61 M500 55 H542 M536 49 L544 55 L536 61"/>
+        <g class="box mod"><rect x="120" y="134" width="150" height="48" rx="10"/><text x="195" y="158">LFO</text></g>
+        <g class="box mod"><rect x="330" y="134" width="150" height="48" rx="10"/><text x="405" y="158">Envelopes</text></g>
+        <path class="modline" d="M150 134 L95 86 M240 134 L255 86 M380 134 L275 86 M440 134 L440 86"/>
+      </svg>
+    </div>
+    <div class="table-wrap">
+      <table class="cmp">
+        <thead><tr><th>Job</th><th>In Wavetable</th><th>In Operator</th></tr></thead>
+        <tbody>
+          <tr><td>Make the raw tone</td><td>Two wavetable oscillators, plus a sub oscillator</td><td>Four oscillators, A to D, that can also modulate each other</td></tr>
+          <tr><td>Change the tone's color at the source</td><td>Wave Position, and the oscillator effects (FM, Classic, Modern)</td><td>Each modulator's Level, and its frequency ratio (Coarse and Fine)</td></tr>
+          <tr><td>Filter</td><td>Two filters: low-pass, high-pass, band-pass, notch, and Morph</td><td>One filter section</td></tr>
+          <tr><td>Change things over time</td><td>Three envelopes (Amp, Env 2, Env 3) and two LFOs, routed in the Matrix tab</td><td>An envelope for every oscillator, plus filter, pitch, and LFO envelopes, and one LFO</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>1. Sound is a mix of sine waves</h2>
+    <p>A tone is air pressure going up and down in a repeating pattern. How many times per second the pattern repeats is the <strong>pitch</strong>: 220 times a second is the A below middle C. The <em>shape</em> of the pattern is the <strong>timbre</strong>, the difference between a flute and a trumpet playing the same note.</p>
+    <p>Any repeating shape can be built by adding up sine waves at 1×, 2×, 3×, 4×… the pitch. Those are the <strong>harmonics</strong> (or partials). So "shape" and "which harmonics, how loud" are two descriptions of the same thing. The bars below show the harmonics of each classic waveform. Hold a note and switch shapes.</p>
+  </main>
+
+  <section class="wide" aria-label="Waveforms demo">
+    <div class="panel demo-card" id="card-waves">
+      <div class="demo">
+        <div>
+          <p class="viz-label">Waveform (two cycles)</p>
+          <div class="viz"><svg id="waves-scope" viewBox="0 0 520 150" role="img" aria-label="Waveform"></svg></div>
+          <p class="viz-label">Harmonics</p>
+          <div class="viz"><svg id="waves-bars" viewBox="0 0 520 130" role="img" aria-label="Harmonic levels"></svg></div>
+        </div>
+        <div class="controls">
+          <div class="ctl"><span class="lbl">Waveform</span><div class="seg" id="waves-shape"></div></div>
+          <div class="ctl" id="waves-desc"></div>
+        </div>
+      </div>
+      <div class="kb-mount"></div>
+    </div>
+  </section>
+
+  <main style="padding-top: 0">
+    <ul class="rules">
+      <li><strong>Sine:</strong> one harmonic only. Pure and round, used for sub-bass and as the building block of FM.</li>
+      <li><strong>Triangle:</strong> odd harmonics that fade fast. Soft, a bit like a flute.</li>
+      <li><strong>Saw:</strong> every harmonic, each a little quieter (the 2nd at half volume, the 3rd at a third…). Bright and buzzy: the classic sound for strings, brass, and leads.</li>
+      <li><strong>Square:</strong> odd harmonics only. Hollow and woody, a bit like a clarinet.</li>
+    </ul>
+
+    <h2>2. Oscillators and wavetables</h2>
+    <p>An <strong>oscillator</strong> plays one cycle of a waveform over and over, as many times per second as the note's pitch. A classic analog synth gives you a handful of fixed shapes. A <strong>wavetable</strong> oscillator stores a whole list of single-cycle shapes, and a <strong>position</strong> control slides through the list, blending smoothly between neighbors. Moving the position while a note plays changes its harmonics continuously, which is what makes wavetable sounds feel alive.</p>
+  </main>
+
+  <section class="wide" aria-label="Wavetable demo">
+    <div class="panel demo-card" id="card-wt">
+      <div class="demo">
+        <div>
+          <p class="viz-label">Current waveform</p>
+          <div class="viz"><svg id="wt-scope" viewBox="0 0 520 150" role="img" aria-label="Waveform at the current position"></svg></div>
+          <p class="viz-label">Harmonics</p>
+          <div class="viz"><svg id="wt-bars" viewBox="0 0 520 130" role="img" aria-label="Harmonic levels"></svg></div>
+        </div>
+        <div class="controls">
+          <div class="ctl">
+            <label for="wt-pos">Wave position <span class="val" id="wt-pos-val"></span></label>
+            <input type="range" id="wt-pos" min="0" max="5" step="0.01" value="0">
+            <div class="frames" id="wt-frames" aria-label="The frames in this wavetable"></div>
+          </div>
+          <label class="check"><input type="checkbox" id="wt-sweep"> Sweep the position automatically</label>
+          <p class="help">That's an LFO doing the turning for you. More on LFOs below.</p>
+        </div>
+      </div>
+      <div class="kb-mount"></div>
+    </div>
+  </section>
+
+  <main style="padding-top: 0">
+    <div class="ableton">
+      <h4>In Wavetable</h4>
+      <p>Each of Wavetable's two oscillators has a category and wavetable chooser, and a <strong>Wave Position</strong> control you can drag in the wavetable display. You can also drop any WAV or AIFF file onto the display to use it as a wavetable. The <strong>Semi</strong> and <strong>Detune</strong> controls tune each oscillator, and a separate <strong>Sub</strong> oscillator adds a low, simple tone underneath.</p>
+      <p>The <strong>oscillator effects</strong> bend the waveform further: <strong>Classic</strong> offers pulse width and sync, <strong>Modern</strong> offers warp and wavefolding, and <strong>FM</strong> adds a hidden modulating oscillator (a small taste of Operator, section 6). The <strong>Unison</strong> modes stack several slightly different copies of each voice for a wider, thicker sound.</p>
+    </div>
+
+    <h2>3. Filters: subtractive synthesis</h2>
+    <p>Start with a sound that has lots of harmonics, then remove some. That's <strong>subtractive synthesis</strong>, the approach behind most classic analog synths. The tool is a <strong>filter</strong>:</p>
+    <ul class="rules">
+      <li>A <strong>low-pass</strong> filter lets lows through and cuts highs, so the sound gets darker and softer as you lower its <strong>cutoff</strong>. This is the one you'll use most.</li>
+      <li>A <strong>high-pass</strong> filter does the opposite: it thins a sound out. A <strong>band-pass</strong> filter keeps only a band around the cutoff.</li>
+      <li><strong>Resonance</strong> boosts the harmonics right at the cutoff, adding a whistling, vocal peak. Sweeping a resonant filter gives the classic "wow".</li>
+    </ul>
+    <p>Hold a note and move the cutoff. The dashed line traces the saw wave's harmonics before the filter; the blue bars are what gets through (where the harmonics crowd together at the top, they're drawn as a shaded area).</p>
+  </main>
+
+  <section class="wide" aria-label="Filter demo">
+    <div class="panel demo-card" id="card-filter">
+      <div class="demo">
+        <div>
+          <p class="viz-label">Harmonics after the filter, and the filter's response</p>
+          <div class="viz"><svg id="filter-plot" viewBox="0 0 520 240" role="img" aria-label="Filter response and harmonics"></svg></div>
+        </div>
+        <div class="controls">
+          <div class="ctl"><span class="lbl">Filter type</span><div class="seg" id="filter-type"></div></div>
+          <div class="ctl">
+            <label for="filter-cut">Cutoff <span class="val" id="filter-cut-val"></span></label>
+            <input type="range" id="filter-cut" min="0" max="1" step="0.001" value="0.45">
+          </div>
+          <div class="ctl">
+            <label for="filter-q">Resonance <span class="val" id="filter-q-val"></span></label>
+            <input type="range" id="filter-q" min="0.5" max="18" step="0.1" value="1">
+          </div>
+          <p class="help">The source is a saw wave. Low notes have more harmonics in range, so try the drone, which plays a low A.</p>
+        </div>
+      </div>
+      <div class="kb-mount"></div>
+    </div>
+  </section>
+
+  <main style="padding-top: 0">
+    <div class="ableton">
+      <h4>In Wavetable</h4>
+      <p>Wavetable has two filters, each offering low-pass, high-pass, band-pass, notch, and a Morph type that blends between them. Each can be set to a gentler 12 dB or steeper 24 dB slope (how sharply it cuts past the cutoff), and has several "circuit" models that emulate the character of hardware filters. The two filters can run in <strong>serial</strong> (one after the other), <strong>parallel</strong>, or <strong>split</strong> (oscillator 1 into filter 1, oscillator 2 into filter 2).</p>
+    </div>
+
+    <h2>4. Envelopes: change over time</h2>
+    <p>A real instrument doesn't switch on and off like a light. A piano note hits hard and fades; a violin can swell in slowly. An <strong>envelope</strong> describes that shape, in four stages:</p>
+    <ul class="rules">
+      <li><strong>Attack:</strong> how long it takes to rise to full level after you press the key.</li>
+      <li><strong>Decay:</strong> how long it takes to fall from the peak to the sustain level.</li>
+      <li><strong>Sustain:</strong> the level it holds for as long as you hold the key. This is a level, not a time.</li>
+      <li><strong>Release:</strong> how long it takes to fade out after you let go.</li>
+    </ul>
+    <p>The envelope below controls volume. Try a pluck (no attack, short decay, no sustain), an organ (no attack, full sustain, no release), and a pad (long attack, long release).</p>
+  </main>
+
+  <section class="wide" aria-label="Envelope demo">
+    <div class="panel demo-card" id="card-env">
+      <div class="demo">
+        <div>
+          <p class="viz-label">Volume envelope</p>
+          <div class="viz"><svg id="env-plot" viewBox="0 0 520 190" role="img" aria-label="ADSR envelope"></svg></div>
+          <div class="seg" id="env-presets" aria-label="Envelope examples"></div>
+        </div>
+        <div class="controls">
+          <div class="ctl"><label for="env-a">Attack <span class="val" id="env-a-val"></span></label><input type="range" id="env-a" min="0" max="1" step="0.001" value="0.05"></div>
+          <div class="ctl"><label for="env-d">Decay <span class="val" id="env-d-val"></span></label><input type="range" id="env-d" min="0" max="1" step="0.001" value="0.45"></div>
+          <div class="ctl"><label for="env-s">Sustain <span class="val" id="env-s-val"></span></label><input type="range" id="env-s" min="0" max="1" step="0.01" value="0.6"></div>
+          <div class="ctl"><label for="env-r">Release <span class="val" id="env-r-val"></span></label><input type="range" id="env-r" min="0" max="1" step="0.001" value="0.45"></div>
+        </div>
+      </div>
+      <div class="kb-mount"></div>
+    </div>
+  </section>
+
+  <main style="padding-top: 0">
+    <p>Envelopes aren't only for volume. Point the same shape at a filter's cutoff, and each note starts bright and quickly gets darker: that's how most synth plucks and basses get their snap. You'll hear it in the presets at the end.</p>
+    <div class="ableton">
+      <h4>In Wavetable and Operator</h4>
+      <p><strong>Wavetable</strong> has three envelopes. <strong>Amp</strong> always controls volume; <strong>Env 2</strong> and <strong>Env 3</strong> can be pointed at anything in the Matrix tab, such as a filter's cutoff or an oscillator's Wave Position. Each stage also has a <em>slope</em> control that bends its curve.</p>
+      <p><strong>Operator</strong> gives every oscillator its own envelope, plus separate envelopes for the filter, the pitch, and the LFO. Because an oscillator that modulates another one controls the sound's brightness (section 6), its envelope works much like a filter envelope.</p>
+    </div>
+
+    <h2>5. LFOs and modulation</h2>
+    <p><strong>Modulation</strong> just means something other than your hand turning a knob. An envelope is one modulator: it runs once per note. An <strong>LFO</strong> (low-frequency oscillator) is another: an oscillator too slow to hear (usually under 20 cycles a second) whose wave is used to turn a knob back and forth. The same LFO sounds completely different depending on what it's pointed at.</p>
+  </main>
+
+  <section class="wide" aria-label="LFO demo">
+    <div class="panel demo-card" id="card-lfo">
+      <div class="demo">
+        <div>
+          <p class="viz-label" id="lfo-viz-label">LFO</p>
+          <div class="viz"><svg id="lfo-plot" viewBox="0 0 520 170" role="img" aria-label="LFO movement"></svg></div>
+          <p class="help" id="lfo-desc"></p>
+        </div>
+        <div class="controls">
+          <div class="ctl"><span class="lbl">Pointed at</span><div class="seg" id="lfo-target"></div></div>
+          <div class="ctl"><label for="lfo-rate">Rate <span class="val" id="lfo-rate-val"></span></label><input type="range" id="lfo-rate" min="0" max="1" step="0.001" value="0.55"></div>
+          <div class="ctl"><label for="lfo-depth">Amount <span class="val" id="lfo-depth-val"></span></label><input type="range" id="lfo-depth" min="0" max="1" step="0.01" value="0.5"></div>
+        </div>
+      </div>
+      <div class="kb-mount"></div>
+    </div>
+  </section>
+
+  <main style="padding-top: 0">
+    <div class="ableton">
+      <h4>In Wavetable</h4>
+      <p>Wavetable has two LFOs, and its <strong>Matrix</strong> tab is a grid with modulation sources across the top (Env 2, Env 3, LFO 1, LFO 2) and parameters down the side. Drag in a cell to set how much a source moves a parameter. The <strong>MIDI</strong> tab does the same for what you play: velocity, note pitch, the mod wheel, and so on. "LFO 1 to Osc 1 Position" is the move behind countless evolving pads.</p>
+    </div>
+
+    <h2>6. FM synthesis and Operator</h2>
+    <p>Subtractive synthesis starts rich and removes harmonics. <strong>FM (frequency modulation)</strong> goes the other way: it starts with plain sine waves and <em>creates</em> harmonics. One sine wave, the <strong>modulator</strong>, wobbles the pitch of another, the <strong>carrier</strong>, so fast that you don't hear vibrato any more. You hear a new timbre. Two settings decide which one:</p>
+    <ul class="rules">
+      <li><strong>The ratio</strong> between the modulator's and carrier's frequencies decides <em>which</em> new frequencies appear. Whole-number ratios (1, 2, 3…) give harmonics, which sound musical. Ratios like 3.5 or 1.41 give frequencies that don't line up with the pitch: metallic, bell-like, or clangy.</li>
+      <li><strong>The amount</strong> of modulation decides <em>how many</em> appear. A little gives a gentle warmth; a lot gives a bright, buzzy, or harsh sound.</li>
+    </ul>
+    <p>Bring the amount up slowly from zero and watch new partials grow out on either side of the carrier. Then switch on the modulator envelope, which makes each note start bright and mellow out: the core of FM bells and electric pianos.</p>
+  </main>
+
+  <section class="wide" aria-label="FM demo">
+    <div class="panel demo-card" id="card-fm">
+      <div class="demo">
+        <div>
+          <p class="viz-label">Waveform</p>
+          <div class="viz"><svg id="fm-scope" viewBox="0 0 520 130" role="img" aria-label="FM waveform"></svg></div>
+          <p class="viz-label">Partials, in multiples of the note's pitch</p>
+          <div class="viz"><svg id="fm-bars" viewBox="0 0 520 150" role="img" aria-label="FM partials"></svg></div>
+        </div>
+        <div class="controls">
+          <div class="ctl"><label for="fm-coarse">Modulator ratio, coarse <span class="val" id="fm-coarse-val"></span></label><input type="range" id="fm-coarse" min="0" max="8" step="1" value="1"></div>
+          <div class="ctl"><label for="fm-fine">Modulator ratio, fine <span class="val" id="fm-fine-val"></span></label><input type="range" id="fm-fine" min="0" max="0.99" step="0.01" value="0"></div>
+          <div class="ctl"><label for="fm-index">Modulation amount <span class="val" id="fm-index-val"></span></label><input type="range" id="fm-index" min="0" max="8" step="0.05" value="0"></div>
+          <label class="check"><input type="checkbox" id="fm-env"> Envelope on the modulator (starts bright, fades)</label>
+          <div class="ctl"><label for="fm-decay">Modulator decay <span class="val" id="fm-decay-val"></span></label><input type="range" id="fm-decay" min="0" max="1" step="0.001" value="0.5"></div>
+        </div>
+      </div>
+      <div class="kb-mount"></div>
+    </div>
+  </section>
+
+  <main style="padding-top: 0">
+    <h3>Operator's four oscillators</h3>
+    <p>Operator has four oscillators, <strong>A</strong> to <strong>D</strong>. Each one can either be heard (a carrier) or modulate another (a modulator), and the wiring is chosen from <strong>eleven algorithms</strong>. Signal flows from top to bottom in Operator's algorithm icons. Four of the shapes look like this:</p>
+    <div class="algos" id="algos" aria-label="Example Operator algorithms"></div>
+    <div class="ableton">
+      <h4>In Operator</h4>
+      <ul>
+        <li><strong>Coarse</strong> sets an oscillator's frequency ratio in whole numbers (harmonic), and <strong>Fine</strong> adds fractions (inharmonic): the same two controls as the demo above.</li>
+        <li>A modulator's <strong>Level</strong> is the modulation amount. Higher levels give brighter or noisier sounds. Its <strong>envelope</strong> shapes that amount over time, which is how Operator sounds change color as they play.</li>
+        <li><strong>Fixed</strong> mode makes an oscillator ignore the note you play and stay at one frequency, which is useful for drum sounds.</li>
+        <li><strong>Feedback</strong> lets an oscillator modulate itself, which turns a sine toward a saw.</li>
+        <li>The oscillators aren't limited to sines: there are saws, squares, triangles, noise, and a harmonic editor for drawing your own. With the algorithm where all four oscillators are carriers, Operator becomes a small <strong>additive</strong> synth: four tones added together. Add the filter and it can do subtractive sounds too.</li>
+      </ul>
+    </div>
+
+    <h2>7. Putting it together</h2>
+    <p>Here are a few classic sounds built from the pieces above, each with a recipe for building it in Wavetable or Operator. Notice how much of each sound comes from envelopes and modulation rather than the oscillator.</p>
+  </main>
+
+  <section class="wide" aria-label="Preset playground">
+    <div class="panel demo-card" id="card-play">
+      <div class="presets" id="presets" role="group" aria-label="Presets"></div>
+      <div class="demo">
+        <div>
+          <p class="viz-label">Live output</p>
+          <div class="viz"><svg id="play-scope" viewBox="0 0 520 160" role="img" aria-label="Live waveform of the output"></svg></div>
+        </div>
+        <div class="recipe" id="recipe" aria-live="polite"></div>
+      </div>
+      <div class="kb-mount"></div>
+    </div>
+  </section>
+
+  <main style="padding-top: 0">
+    <h2>Other kinds of synthesis</h2>
+    <p>Subtractive, wavetable, and FM cover a huge share of the synth sounds in modern music. A few other approaches are worth knowing by name, and Live has instruments for most of them:</p>
+    <ul class="rules">
+      <li><strong>Virtual analog:</strong> subtractive synthesis modeled on classic hardware. Live's <strong>Analog</strong> and <strong>Drift</strong>.</li>
+      <li><strong>Additive:</strong> build a sound from many individually controlled sine waves. Operator's all-carrier algorithm and harmonic editor are a small version.</li>
+      <li><strong>Physical modeling:</strong> simulate a real object, like a plucked string or a struck bar. Live's <strong>Tension</strong> and <strong>Collision</strong>.</li>
+      <li><strong>Sampling:</strong> start from a recording instead of an oscillator, then apply the same filters, envelopes, and LFOs. Live's <strong>Simpler</strong> and <strong>Sampler</strong>.</li>
+      <li><strong>Mixed engines:</strong> Live's <strong>Meld</strong> combines two engines that each offer many oscillator types.</li>
+    </ul>
+    <p class="cite">Device details on this page follow Ableton's <a href="https://www.ableton.com/en/live-manual/12/live-instrument-reference/">Live 12 instrument reference</a>.</p>
+
+    <footer>Part of <a href="../">Music</a> in <a href="../../">Explainers</a>.</footer>
+  </main>
+
+  <script>
+  const $ = id => document.getElementById(id);
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs = {}, ...kids) {
+    const n = tag.startsWith('svg:') ? document.createElementNS(SVGNS, tag.slice(4)) : document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v === false || v == null) continue;
+      if (k === 'text') n.textContent = v;
+      else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v);
+    }
+    for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) n.append(kid);
+    return n;
+  }
+  const TAU = Math.PI * 2;
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  const fmtHz = f => f >= 1000 ? (f / 1000).toFixed(f >= 10000 ? 0 : 1) + ' kHz' : Math.round(f) + ' Hz';
+  const fmtS = s => s < 1 ? Math.round(s * 1000) + ' ms' : s.toFixed(2) + ' s';
+  const midiFreq = m => 440 * Math.pow(2, (m - 69) / 12);
+  const NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+  const noteName = m => NAMES[m % 12] + (Math.floor(m / 12) - 1);
+
+  // =====================================================================
+  // Waveforms as harmonic recipes (a Fourier series per shape)
+  // =====================================================================
+  const NH = 64;
+  function mkFrame(fn) {
+    const re = new Float32Array(NH + 1), im = new Float32Array(NH + 1);
+    for (let n = 1; n <= NH; n++) { const [a, b] = fn(n); re[n] = a; im[n] = b; }
+    return { re, im };
+  }
+  const SHAPES = {
+    sine:     { name: 'Sine',     f: mkFrame(n => [0, n === 1 ? 1 : 0]) },
+    triangle: { name: 'Triangle', f: mkFrame(n => [0, n % 2 ? 8 / (Math.PI ** 2) * (((n - 1) / 2) % 2 ? -1 : 1) / (n * n) : 0]) },
+    saw:      { name: 'Saw',      f: mkFrame(n => [0, 2 / Math.PI * (n % 2 ? 1 : -1) / n]) },
+    square:   { name: 'Square',   f: mkFrame(n => [0, n % 2 ? 4 / (Math.PI * n) : 0]) },
+    pulse:    { name: 'Pulse',    f: mkFrame(n => [2 / (Math.PI * n) * Math.sin(Math.PI * n * 0.18), 0]) },
+    vocal:    { name: 'Vocal',    f: mkFrame(n => [0, 0.5 * Math.exp(-((n - 1) ** 2) / 0.5) + Math.exp(-((n - 5) ** 2) / 2.5) + 0.6 * Math.exp(-((n - 11) ** 2) / 4)]) },
+  };
+  const TABLE = ['sine', 'triangle', 'saw', 'square', 'pulse', 'vocal'];
+  function frameAt(pos) {
+    pos = clamp(pos, 0, TABLE.length - 1);
+    const i = Math.min(Math.floor(pos), TABLE.length - 2), t = pos - i;
+    const a = SHAPES[TABLE[i]].f, b = SHAPES[TABLE[i + 1]].f;
+    // Mixing the harmonic recipes is the same as mixing the waveforms.
+    const re = new Float32Array(NH + 1), im = new Float32Array(NH + 1);
+    for (let n = 1; n <= NH; n++) { re[n] = a.re[n] * (1 - t) + b.re[n] * t; im[n] = a.im[n] * (1 - t) + b.im[n] * t; }
+    return { re, im, key: 'p' + pos.toFixed(2) };
+  }
+  // Lanczos sigma factors: drawing-only smoothing of the ripple a finite
+  // sum of harmonics shows at sharp corners (the Gibbs phenomenon).
+  const SIGMA = Array.from({ length: NH + 1 }, (_, n) => n ? Math.sin(Math.PI * n / (NH + 1)) / (Math.PI * n / (NH + 1)) : 1);
+  function samples(frame, cycles, N) {
+    const ys = [];
+    let max = 1e-9;
+    for (let i = 0; i <= N; i++) {
+      const x = TAU * cycles * i / N;
+      let y = 0;
+      for (let n = 1; n <= NH; n++) if (frame.re[n] || frame.im[n]) y += SIGMA[n] * (frame.re[n] * Math.cos(n * x) + frame.im[n] * Math.sin(n * x));
+      ys.push(y);
+      max = Math.max(max, Math.abs(y));
+    }
+    return ys.map(y => y / max);
+  }
+  const harmonics = (frame, count) => Array.from({ length: count }, (_, i) => Math.hypot(frame.re[i + 1], frame.im[i + 1]));
+
+  // =====================================================================
+  // Audio engine
+  // =====================================================================
+  let ctx = null, master = null, analyser = null;
+  const waveCache = new Map();
+  function audio() {
+    if (!ctx) {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -16; comp.ratio.value = 6; comp.attack.value = 0.003; comp.release.value = 0.2;
+      master = ctx.createGain();
+      master.gain.value = +$('volume').value;
+      analyser = ctx.createAnalyser();
+      analyser.fftSize = 2048;
+      master.connect(comp);
+      comp.connect(ctx.destination);
+      comp.connect(analyser);
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  $('volume').addEventListener('input', e => { if (master) master.gain.setTargetAtTime(+e.target.value, ctx.currentTime, 0.02); });
+  function waveFor(frame, key) {
+    key = key || frame.key;
+    if (key && waveCache.has(key)) return waveCache.get(key);
+    const w = ctx.createPeriodicWave(frame.re, frame.im);
+    if (key) waveCache.set(key, w);
+    return w;
+  }
+  const PEAK = 0.28;
+  function envOn(param, t, e, peak, base = 0) {
+    param.cancelScheduledValues(t);
+    param.setValueAtTime(base, t);
+    const a = Math.max(e.a, 0.003);
+    param.linearRampToValueAtTime(peak, t + a);
+    param.setTargetAtTime(base + (peak - base) * e.s, t + a, Math.max(e.d, 0.005) / 3);
+  }
+  function envOff(param, t, r, target = 0) {
+    const v = param.value;
+    param.cancelScheduledValues(t);
+    param.setValueAtTime(v, t);
+    param.setTargetAtTime(target, t, Math.max(r, 0.005) / 4);
+  }
+
+  // A subtractive voice: oscillator(s) -> optional filter -> amp, with
+  // optional filter envelope and LFO. P is read live, so update() can
+  // apply knob changes to notes that are already playing.
+  function subVoice(P, f) {
+    const c = audio(), t = c.currentTime + 0.01;
+    const amp = c.createGain(); amp.gain.value = 0;
+    const trem = c.createGain(); trem.gain.value = 1;
+    amp.connect(trem); trem.connect(master);
+    let filt = null;
+    if (P.filter) {
+      filt = c.createBiquadFilter();
+      filt.type = P.filter.type; filt.frequency.value = P.filter.cutoff; filt.Q.value = P.filter.q;
+      filt.connect(amp);
+    }
+    const dest = filt || amp;
+    const oscs = [], sources = [];
+    const uni = P.unison || 1;
+    let frame = P.frame();
+    for (let i = 0; i < uni; i++) {
+      const o = c.createOscillator();
+      o.setPeriodicWave(waveFor(frame));
+      o.frequency.value = f;
+      o.detune.value = uni > 1 ? (i / (uni - 1) - 0.5) * 2 * (P.detune || 0) : 0;
+      const g = c.createGain(); g.gain.value = 1 / Math.sqrt(uni);
+      o.connect(g); g.connect(dest);
+      o.start(t);
+      oscs.push(o); sources.push(o);
+    }
+    if (P.sub) {
+      const s = c.createOscillator(); s.frequency.value = f / 2;
+      const g = c.createGain(); g.gain.value = P.sub;
+      s.connect(g); g.connect(dest); s.start(t); sources.push(s);
+    }
+    envOn(amp.gain, t, P.amp, PEAK * (P.gain || 1));
+    if (filt && P.fenv) envOn(filt.detune, t, P.fenv, P.fenv.amt * 1200, 0);
+    let lfo = null, lfoG = null, lfoTarget = null;
+    function wireLfo() {
+      if (!lfo) return;
+      lfoG.disconnect();
+      const L = P.lfo;
+      lfoTarget = L.target;
+      if (L.target === 'pitch') { lfoG.gain.value = L.depth * 60; oscs.forEach(o => lfoG.connect(o.detune)); trem.gain.value = 1; }
+      else if (L.target === 'volume') { lfoG.gain.value = L.depth / 2; trem.gain.value = 1 - L.depth / 2; lfoG.connect(trem.gain); }
+      else if (L.target === 'cutoff' && filt) { lfoG.gain.value = L.depth * 2400; lfoG.connect(filt.detune); trem.gain.value = 1; }
+      else { lfoG.gain.value = 0; trem.gain.value = 1; }
+    }
+    if (P.lfo) {
+      lfo = c.createOscillator(); lfo.frequency.value = P.lfo.rate;
+      lfoG = c.createGain(); lfo.connect(lfoG);
+      wireLfo();
+      lfo.start(t); sources.push(lfo);
+    }
+    let frameKey = frame.key;
+    return {
+      t0: t,
+      update() {
+        const now = c.currentTime;
+        const fr = P.frame();
+        if (fr.key !== frameKey) { frameKey = fr.key; const w = waveFor(fr); oscs.forEach(o => o.setPeriodicWave(w)); }
+        if (filt) {
+          filt.type = P.filter.type;
+          filt.frequency.setTargetAtTime(P.filter.cutoff, now, 0.015);
+          filt.Q.setTargetAtTime(P.filter.q, now, 0.015);
+        }
+        if (lfo) {
+          lfo.frequency.setTargetAtTime(P.lfo.rate, now, 0.02);
+          if (P.lfo.target !== lfoTarget) wireLfo();
+          else if (lfoTarget === 'pitch') lfoG.gain.setTargetAtTime(P.lfo.depth * 60, now, 0.02);
+          else if (lfoTarget === 'volume') { lfoG.gain.setTargetAtTime(P.lfo.depth / 2, now, 0.02); trem.gain.setTargetAtTime(1 - P.lfo.depth / 2, now, 0.02); }
+          else if (lfoTarget === 'cutoff') lfoG.gain.setTargetAtTime(P.lfo.depth * 2400, now, 0.02);
+        }
+      },
+      release() {
+        const now = c.currentTime, r = P.amp.r;
+        envOff(amp.gain, now, r);
+        if (filt && P.fenv) envOff(filt.detune, now, P.fenv.r ?? r, 0);
+        const end = now + Math.max(r, 0.005) * 1.6 + 0.05;
+        sources.forEach(s => s.stop(end));
+        setTimeout(() => trem.disconnect(), (end - now) * 1000 + 100);
+        return end;
+      },
+    };
+  }
+
+  // A two-operator FM voice: a modulator sine wobbles a carrier sine's
+  // frequency. The modulation amount (index) can follow its own envelope.
+  function fmVoice(P, f) {
+    const c = audio(), t = c.currentTime + 0.01;
+    const amp = c.createGain(); amp.gain.value = 0; amp.connect(master);
+    const car = c.createOscillator(); car.frequency.value = f * P.fm.cr;
+    const mod = c.createOscillator(); mod.frequency.value = f * P.fm.mr;
+    // A cosine modulator makes the carrier's phase swing as I·sin(2π·m·t),
+    // the textbook formula the spectrum display uses.
+    mod.setPeriodicWave(waveFor({ re: new Float32Array([0, 1]), im: new Float32Array(2) }, 'cos'));
+    const modG = c.createGain(); modG.gain.value = 0;
+    mod.connect(modG); modG.connect(car.frequency); car.connect(amp);
+    const dev = () => P.fm.index * f * P.fm.mr; // frequency swing in Hz = index × modulator frequency
+    if (P.fm.env) envOn(modG.gain, t, { a: 0.002, d: P.fm.decay, s: P.fm.sus }, dev());
+    else modG.gain.setValueAtTime(dev(), t);
+    envOn(amp.gain, t, P.amp, PEAK * (P.gain || 1));
+    car.start(t); mod.start(t);
+    let envOnState = P.fm.env;
+    return {
+      t0: t,
+      update() {
+        const now = c.currentTime;
+        car.frequency.setTargetAtTime(f * P.fm.cr, now, 0.01);
+        mod.frequency.setTargetAtTime(f * P.fm.mr, now, 0.01);
+        if (!P.fm.env || envOnState !== P.fm.env) { modG.gain.cancelScheduledValues(now); modG.gain.setTargetAtTime(P.fm.env ? dev() * P.fm.sus : dev(), now, 0.02); }
+        envOnState = P.fm.env;
+      },
+      release() {
+        const now = c.currentTime, r = P.amp.r;
+        envOff(amp.gain, now, r);
+        const end = now + Math.max(r, 0.005) * 1.6 + 0.05;
+        car.stop(end); mod.stop(end);
+        setTimeout(() => amp.disconnect(), (end - now) * 1000 + 100);
+        return end;
+      },
+    };
+  }
+
+  // An instrument: a set of playing voices, keyed by MIDI note.
+  class Instrument {
+    constructor(build) { this.build = build; this.voices = new Map(); this.releasing = []; this.onchange = () => {}; }
+    on(m) {
+      if (this.voices.has(m)) return;
+      const v = this.build(midiFreq(m), m);
+      v.m = m;
+      this.voices.set(m, v);
+      this.onchange();
+    }
+    off(m) {
+      const v = this.voices.get(m);
+      if (!v) return;
+      this.voices.delete(m);
+      v.tr = ctx.currentTime;
+      v.end = v.release();
+      this.releasing.push(v);
+      this.onchange();
+    }
+    allOff() { for (const m of [...this.voices.keys()]) this.off(m); }
+    update() { for (const v of this.voices.values()) v.update(); }
+    get busy() {
+      if (this.voices.size) return true;
+      if (!ctx) return false;
+      this.releasing = this.releasing.filter(v => v.end > ctx.currentTime);
+      return this.releasing.length > 0;
+    }
+    lowest() { return this.voices.size ? Math.min(...this.voices.keys()) : null; }
+  }
+
+  // =====================================================================
+  // Keyboard (shared by every demo)
+  // =====================================================================
+  const KEYMAP = { a: 0, w: 1, s: 2, e: 3, d: 4, f: 5, t: 6, g: 7, y: 8, h: 9, u: 10, j: 11, k: 12 };
+  const LETTER = Object.fromEntries(Object.entries(KEYMAP).map(([k, v]) => [v, k.toUpperCase()]));
+  let activeCard = null;
+  const cards = [];
+  function setActive(card) {
+    if (activeCard === card) return;
+    if (activeCard) activeCard.root.classList.remove('active-card');
+    activeCard = card;
+    card.root.classList.add('active-card');
+  }
+  function mountKeyboard(root, inst, opts) {
+    const card = { root, inst, base: opts.base, keys: new Map(), held: new Set() };
+    cards.push(card);
+    const mount = root.querySelector('.kb-mount');
+    const kb = el('div', { class: 'kb', role: 'group', 'aria-label': 'Piano keyboard' });
+    const whites = [0, 2, 4, 5, 7, 9, 11, 12];
+    const blacks = { 1: 0, 3: 1, 6: 3, 8: 4, 10: 5 }; // black key -> index of the white key to its left
+    const press = off => { const m = card.base + off; audio(); setActive(card); inst.on(m); };
+    const lift = off => inst.off(card.base + off);
+    const mk = (off, cls) => {
+      const b = el('button', { class: cls, type: 'button', 'aria-label': noteName(card.base + off) },
+        el('span', { text: LETTER[off] }));
+      b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); press(off); });
+      const up = () => lift(off);
+      b.addEventListener('pointerup', up);
+      b.addEventListener('pointercancel', up);
+      b.addEventListener('lostpointercapture', up);
+      b.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); press(off); } });
+      b.addEventListener('keyup', e => { if (e.key === 'Enter' || e.key === ' ') lift(off); });
+      card.keys.set(off, b);
+      return b;
+    };
+    whites.forEach(off => kb.append(mk(off, 'w')));
+    const wPct = 100 / whites.length;
+    for (const [off, left] of Object.entries(blacks)) {
+      const b = mk(+off, 'b');
+      b.style.left = `calc(${(left + 1) * wPct}% - ${wPct * 0.31}%)`;
+      b.style.width = `${wPct * 0.62}%`;
+      kb.append(b);
+    }
+    const side = el('div', { class: 'side' });
+    if (opts.drone != null) {
+      const drone = el('button', { type: 'button', 'aria-pressed': 'false', text: `Hold ${noteName(opts.drone)}` });
+      drone.addEventListener('click', () => {
+        audio(); setActive(card);
+        const on = drone.getAttribute('aria-pressed') !== 'true';
+        drone.setAttribute('aria-pressed', String(on));
+        on ? inst.on(opts.drone) : inst.off(opts.drone);
+      });
+      side.append(drone);
+      card.drone = drone;
+    }
+    if (opts.octaves) {
+      const lbl = el('span', { class: 'kb-hint', text: '' });
+      const shift = d => { inst.allOff(); card.base = clamp(card.base + 12 * d, 24, 84); paintLabels(); lbl.textContent = `${noteName(card.base)}–${noteName(card.base + 12)}`; };
+      side.append(el('div', { class: 'seg' },
+        el('button', { type: 'button', text: '− Octave', onclick: () => shift(-1) }),
+        el('button', { type: 'button', text: '+ Octave', onclick: () => shift(1) })), lbl);
+      card.setBase = b => { inst.allOff(); card.base = b; paintLabels(); lbl.textContent = `${noteName(card.base)}–${noteName(card.base + 12)}`; };
+      lbl.textContent = `${noteName(card.base)}–${noteName(card.base + 12)}`;
+    }
+    function paintLabels() { for (const [off, b] of card.keys) b.setAttribute('aria-label', noteName(card.base + off)); }
+    mount.append(el('div', { class: 'kb-row' }, kb, side.childNodes.length ? side : null));
+    root.addEventListener('pointerdown', () => setActive(card));
+    root.addEventListener('focusin', () => setActive(card));
+    const prev = inst.onchange;
+    inst.onchange = () => {
+      for (const [off, b] of card.keys) b.classList.toggle('down', inst.voices.has(card.base + off));
+      if (card.drone && !inst.voices.has(opts.drone)) card.drone.setAttribute('aria-pressed', 'false');
+      prev();
+    };
+    return card;
+  }
+  document.addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || !activeCard) return;
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
+    const off = KEYMAP[e.key.toLowerCase()];
+    if (off == null) return;
+    audio();
+    activeCard.held.add(off);
+    activeCard.inst.on(activeCard.base + off);
+  });
+  document.addEventListener('keyup', e => {
+    const off = KEYMAP[e.key.toLowerCase()];
+    if (off == null || !activeCard) return;
+    for (const c of cards) if (c.held.has(off)) { c.held.delete(off); c.inst.off(c.base + off); }
+  });
+  window.addEventListener('blur', () => cards.forEach(c => { c.inst.allOff(); c.held.clear(); }));
+
+  // =====================================================================
+  // Drawing helpers
+  // =====================================================================
+  function drawWave(svg, ys, cls = 'wave') {
+    const W = 520, H = +svg.getAttribute('viewBox').split(' ')[3], pad = 12;
+    const d = ys.map((y, i) => `${i ? 'L' : 'M'}${(pad + (W - 2 * pad) * i / (ys.length - 1)).toFixed(1)},${(H / 2 - y * (H / 2 - pad)).toFixed(1)}`).join('');
+    svg.replaceChildren(el('svg:line', { class: 'axis', x1: pad, x2: W - pad, y1: H / 2, y2: H / 2 }), el('svg:path', { class: cls, d }));
+  }
+  function drawBars(svg, amps, label = true) {
+    const W = 520, H = +svg.getAttribute('viewBox').split(' ')[3], padB = label ? 18 : 6, top = 8;
+    const max = Math.max(...amps, 1e-9), n = amps.length, bw = (W - 24) / n;
+    const kids = [el('svg:line', { class: 'axis', x1: 12, x2: W - 12, y1: H - padB, y2: H - padB })];
+    amps.forEach((a, i) => {
+      const h = (H - padB - top) * a / max;
+      if (h > 0.4) kids.push(el('svg:rect', { class: 'bar', x: (12 + i * bw + bw * 0.18).toFixed(1), y: (H - padB - h).toFixed(1), width: (bw * 0.64).toFixed(1), height: h.toFixed(1), rx: 2 }));
+      if (label && (i === 0 || (i + 1) % 4 === 0)) kids.push(el('svg:text', { class: 'tick', x: 12 + i * bw + bw / 2, y: H - 4, 'text-anchor': 'middle', text: i + 1 }));
+    });
+    svg.replaceChildren(...kids);
+  }
+
+  // A single animation loop; each demo registers a tick.
+  const ticks = [];
+  (function loop() { for (const t of ticks) t(); requestAnimationFrame(loop); })();
+
+  // =====================================================================
+  // 1. Waveforms
+  // =====================================================================
+  {
+    const P = { shape: 'saw', frame: () => ({ ...SHAPES[P.shape].f, key: P.shape }), amp: { a: 0.01, d: 0.1, s: 1, r: 0.12 } };
+    const inst = new Instrument(f => subVoice(P, f));
+    const DESC = {
+      sine: 'One harmonic and nothing else.',
+      triangle: 'Only odd harmonics (1, 3, 5…), and they get quiet very quickly.',
+      saw: 'Every harmonic, the nth at 1/n of the first one\'s level.',
+      square: 'Only odd harmonics, the nth at 1/n of the first one\'s level.',
+    };
+    const seg = $('waves-shape');
+    const draw = () => {
+      for (const b of seg.children) b.setAttribute('aria-pressed', String(b.dataset.s === P.shape));
+      drawWave($('waves-scope'), samples(SHAPES[P.shape].f, 2, 400));
+      drawBars($('waves-bars'), harmonics(SHAPES[P.shape].f, 24));
+      $('waves-desc').innerHTML = `<p class="help" style="font-size:0.92rem;margin:0">${DESC[P.shape]}</p>`;
+    };
+    for (const s of ['sine', 'triangle', 'saw', 'square']) {
+      seg.append(el('button', { type: 'button', 'data-s': s, text: SHAPES[s].name, onclick: () => { P.shape = s; inst.update(); draw(); } }));
+    }
+    mountKeyboard($('card-waves'), inst, { base: 57, drone: 57 });
+    draw();
+  }
+
+  // =====================================================================
+  // 2. Wavetable
+  // =====================================================================
+  {
+    const P = { pos: 0, sweep: false, frame: null, amp: { a: 0.01, d: 0.1, s: 1, r: 0.2 } };
+    let livePos = 0;
+    P.frame = () => frameAt(Math.round(livePos * 50) / 50);
+    const inst = new Instrument(f => subVoice(P, f));
+    const fr = $('wt-frames');
+    TABLE.forEach((s, i) => {
+      const svg = el('svg:svg', { viewBox: '0 0 520 150', 'aria-hidden': 'true' });
+      fr.append(el('button', { type: 'button', title: SHAPES[s].name, 'aria-label': `Jump to ${SHAPES[s].name}`, onclick: () => { $('wt-pos').value = i; setPos(i); } }, svg, el('span', { text: SHAPES[s].name })));
+      drawWave(svg, samples(SHAPES[s].f, 1, 120));
+    });
+    let lastDrawn = -1;
+    function draw() {
+      const q = Math.round(livePos * 50) / 50;
+      if (q === lastDrawn) return;
+      lastDrawn = q;
+      const f = frameAt(q);
+      drawWave($('wt-scope'), samples(f, 2, 360));
+      drawBars($('wt-bars'), harmonics(f, 24));
+      $('wt-pos-val').textContent = q.toFixed(2);
+      [...fr.children].forEach((b, i) => b.classList.toggle('near', Math.abs(i - q) < 0.5));
+    }
+    function setPos(p) { P.pos = +p; if (!P.sweep) livePos = P.pos; draw(); inst.update(); }
+    $('wt-pos').addEventListener('input', e => setPos(e.target.value));
+    $('wt-sweep').addEventListener('change', e => { P.sweep = e.target.checked; if (!P.sweep) { livePos = P.pos; draw(); inst.update(); } });
+    const t0 = performance.now();
+    ticks.push(() => {
+      if (!P.sweep) return;
+      livePos = 2.5 + 2.5 * Math.sin((performance.now() - t0) / 1000 * TAU * 0.12 - Math.PI / 2);
+      draw();
+      if (inst.voices.size) inst.update();
+    });
+    mountKeyboard($('card-wt'), inst, { base: 57, drone: 57 });
+    draw();
+  }
+
+  // =====================================================================
+  // 3. Filter
+  // =====================================================================
+  {
+    const cutFrom = x => 40 * Math.pow(12000 / 40, x);
+    const P = { frame: () => ({ ...SHAPES.saw.f, key: 'saw' }), filter: { type: 'lowpass', cutoff: cutFrom(0.45), q: 1 }, amp: { a: 0.01, d: 0.1, s: 1, r: 0.2 } };
+    const inst = new Instrument(f => subVoice(P, f));
+    const off = new OfflineAudioContext(1, 128, 44100);
+    const probe = off.createBiquadFilter();
+    const W = 520, H = 240, L = 34, R = 10, T = 10, B = 24, FMIN = 30, FMAX = 16000, DBMAX = 24, DBMIN = -48;
+    const fx = f => L + (W - L - R) * Math.log(f / FMIN) / Math.log(FMAX / FMIN);
+    const dy = db => T + (H - T - B) * (DBMAX - clamp(db, DBMIN, DBMAX)) / (DBMAX - DBMIN);
+    const seg = $('filter-type');
+    const TYPES = { lowpass: 'Low-pass', highpass: 'High-pass', bandpass: 'Band-pass' };
+    for (const [k, v] of Object.entries(TYPES)) seg.append(el('button', { type: 'button', 'data-t': k, text: v, onclick: () => { P.filter.type = k; inst.update(); draw(); } }));
+    function draw() {
+      for (const b of seg.children) b.setAttribute('aria-pressed', String(b.dataset.t === P.filter.type));
+      $('filter-cut-val').textContent = fmtHz(P.filter.cutoff);
+      $('filter-q-val').textContent = P.filter.q.toFixed(1);
+      probe.type = P.filter.type; probe.frequency.value = P.filter.cutoff; probe.Q.value = P.filter.q;
+      const N = 240, freqs = new Float32Array(N), mag = new Float32Array(N), ph = new Float32Array(N);
+      for (let i = 0; i < N; i++) freqs[i] = FMIN * Math.pow(FMAX / FMIN, i / (N - 1));
+      probe.getFrequencyResponse(freqs, mag, ph);
+      const kids = [];
+      for (const db of [24, 0, -24, -48]) {
+        kids.push(el('svg:line', { class: 'axis', x1: L, x2: W - R, y1: dy(db), y2: dy(db), 'stroke-dasharray': db ? '2 4' : null }));
+        kids.push(el('svg:text', { class: 'tick', x: L - 4, y: dy(db) + 3, 'text-anchor': 'end', text: (db > 0 ? '+' : '') + db }));
+      }
+      for (const f of [100, 1000, 10000]) kids.push(el('svg:text', { class: 'tick', x: fx(f), y: H - 6, 'text-anchor': 'middle', text: fmtHz(f) }));
+      const m = inst.lowest() ?? 45;
+      const f0 = midiFreq(m);
+      const one = new Float32Array(1), mg = new Float32Array(1), p1 = new Float32Array(1);
+      const rawPts = [], afterPts = [];
+      let areaFrom = null;
+      for (let n = 1; n * f0 < FMAX; n++) {
+        const f = n * f0, x = fx(f);
+        if (f < FMIN) continue;
+        const raw = 20 * Math.log10(1 / n);
+        one[0] = f; probe.getFrequencyResponse(one, mg, p1);
+        const after = Math.max(DBMIN, raw + 20 * Math.log10(Math.max(mg[0], 1e-6)));
+        rawPts.push([x, dy(raw)]); afterPts.push([x, dy(after)]);
+        const gap = fx(f0 * (n + 1)) - x;
+        if (areaFrom === null && gap >= 4) {
+          const w = Math.min(6, gap * 0.5);
+          kids.push(el('svg:rect', { class: 'bar', x: x - w / 2, y: dy(after), width: w, height: Math.max(0, dy(DBMIN) - dy(after)), opacity: 0.85 }));
+        } else if (areaFrom === null) areaFrom = afterPts.length - 1;
+      }
+      if (areaFrom !== null) {
+        const pts = afterPts.slice(areaFrom);
+        kids.push(el('svg:path', { class: 'bar', opacity: 0.45, d: `M${pts[0][0]},${dy(DBMIN)} ` + pts.map(p => `L${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('') + ` L${pts[pts.length - 1][0]},${dy(DBMIN)} Z` }));
+      }
+      kids.push(el('svg:path', { class: 'bar ghost', fill: 'none', d: rawPts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('') }));
+      const d = [...freqs].map((f, i) => `${i ? 'L' : 'M'}${fx(f).toFixed(1)},${dy(20 * Math.log10(Math.max(mag[i], 1e-6))).toFixed(1)}`).join('');
+      kids.push(el('svg:path', { class: 'curve', d }));
+      kids.push(el('svg:text', { class: 'tick', x: W - R, y: T + 10, 'text-anchor': 'end', text: `harmonics of ${noteName(m)} (${fmtHz(f0)})` }));
+      $('filter-plot').replaceChildren(...kids);
+    }
+    $('filter-cut').addEventListener('input', e => { P.filter.cutoff = cutFrom(+e.target.value); inst.update(); draw(); });
+    $('filter-q').addEventListener('input', e => { P.filter.q = +e.target.value; inst.update(); draw(); });
+    inst.onchange = draw;
+    mountKeyboard($('card-filter'), inst, { base: 45, drone: 45 });
+    draw();
+  }
+
+  // =====================================================================
+  // 4. Envelope
+  // =====================================================================
+  {
+    const tA = x => 2 * x * x, tR = x => 3 * x * x;
+    const P = { frame: () => ({ ...SHAPES.saw.f, key: 'saw' }), filter: { type: 'lowpass', cutoff: 2200, q: 0.7 }, amp: { a: 0, d: 0, s: 0, r: 0 } };
+    const inst = new Instrument(f => subVoice(P, f));
+    const read = () => {
+      P.amp = { a: tA(+$('env-a').value), d: tA(+$('env-d').value), s: +$('env-s').value, r: tR(+$('env-r').value) };
+      $('env-a-val').textContent = fmtS(P.amp.a);
+      $('env-d-val').textContent = fmtS(P.amp.d);
+      $('env-s-val').textContent = Math.round(P.amp.s * 100) + '%';
+      $('env-r-val').textContent = fmtS(P.amp.r);
+    };
+    // The level the audio engine produces, computed in JS for the moving dot.
+    const level = (e, t) => t < e.a ? t / Math.max(e.a, 1e-6) : e.s + (1 - e.s) * Math.exp(-(t - e.a) / (Math.max(e.d, 0.005) / 3));
+    const W = 520, H = 190, L = 14, T = 14, B = 26, HOLD = 0.8;
+    let geo;
+    function draw() {
+      const e = P.amp;
+      const total = e.a + Math.max(e.d, 0.005) * 1.6 + HOLD + Math.max(e.r, 0.005) * 1.6;
+      const sx = s => L + (W - 2 * L) * s / total, sy = v => T + (H - T - B) * (1 - v);
+      const tS = e.a + Math.max(e.d, 0.005) * 1.6, tRel = tS + HOLD;
+      const pts = [];
+      for (let i = 0; i <= 160; i++) { const t = tRel * i / 160; pts.push([sx(t), sy(level(e, t))]); }
+      const vRel = level(e, tRel);
+      for (let i = 1; i <= 60; i++) { const t = Math.max(e.r, 0.005) * 1.6 * i / 60; pts.push([sx(tRel + t), sy(vRel * Math.exp(-t / (Math.max(e.r, 0.005) / 4)))]); }
+      const d = `M${sx(0)},${sy(0)} ` + pts.map(p => `L${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('') + ` L${sx(total)},${sy(0)} Z`;
+      const kids = [el('svg:line', { class: 'axis', x1: L, x2: W - L, y1: sy(0), y2: sy(0) }), el('svg:path', { class: 'env', d })];
+      const lab = (t1, t2, s) => kids.push(el('svg:text', { class: 'seglabel', x: (sx(t1) + sx(t2)) / 2, y: H - 8, text: s }));
+      lab(0, e.a, e.a > total * 0.04 ? 'A' : ''); lab(e.a, tS, 'D'); lab(tS, tRel, 'S (key held)'); lab(tRel, total, 'R');
+      kids.push(el('svg:line', { class: 'axis', x1: sx(tRel), x2: sx(tRel), y1: T, y2: sy(0), 'stroke-dasharray': '3 4' }));
+      geo = { sx, sy, tRel, e };
+      const dot = el('svg:circle', { class: 'dot', r: 6, cx: -20, cy: -20 });
+      kids.push(dot);
+      $('env-plot').replaceChildren(...kids);
+      geo.dot = dot;
+    }
+    ticks.push(() => {
+      if (!geo || !ctx) return;
+      const vs = [...inst.voices.values()], rel = inst.releasing.filter(v => v.end > ctx.currentTime);
+      const v = vs.length ? vs[vs.length - 1] : rel[rel.length - 1];
+      if (!v) { geo.dot.setAttribute('cx', -20); return; }
+      const e = geo.e, now = ctx.currentTime;
+      let x, y;
+      if (!v.tr) {
+        const t = Math.max(0, now - v.t0);
+        const shown = Math.min(t, geo.tRel);
+        x = geo.sx(shown); y = geo.sy(level(e, t));
+      } else {
+        const held = v.tr - v.t0, vr = level(e, held), dt = now - v.tr;
+        x = geo.sx(geo.tRel + Math.min(dt, Math.max(e.r, 0.005) * 1.6)); y = geo.sy(vr * Math.exp(-dt / (Math.max(e.r, 0.005) / 4)));
+      }
+      geo.dot.setAttribute('cx', x.toFixed(1)); geo.dot.setAttribute('cy', y.toFixed(1));
+    });
+    for (const id of ['env-a', 'env-d', 'env-s', 'env-r']) $(id).addEventListener('input', () => { read(); draw(); });
+    const EX = { Pluck: [0, 0.42, 0, 0.3], Organ: [0, 0, 1, 0.05], Pad: [0.8, 0.7, 0.8, 0.8], 'Piano-ish': [0, 0.75, 0.15, 0.35] };
+    for (const [name, [a, d, s, r]] of Object.entries(EX)) {
+      $('env-presets').append(el('button', { type: 'button', text: name, onclick: () => {
+        $('env-a').value = a; $('env-d').value = d; $('env-s').value = s; $('env-r').value = r; read(); draw();
+      } }));
+    }
+    $('env-presets').style.marginTop = '4px';
+    read();
+    mountKeyboard($('card-env'), inst, { base: 60 });
+    draw();
+  }
+
+  // =====================================================================
+  // 5. LFO
+  // =====================================================================
+  {
+    const rateFrom = x => 0.1 * Math.pow(120, x); // 0.1 Hz to 12 Hz
+    let livePos = 2;
+    const P = {
+      frame: () => frameAt(Math.round(livePos * 50) / 50),
+      filter: { type: 'lowpass', cutoff: 900, q: 5 },
+      amp: { a: 0.02, d: 0.1, s: 1, r: 0.3 },
+      lfo: { target: 'cutoff', rate: rateFrom(0.55), depth: 0.5 },
+    };
+    const inst = new Instrument(f => subVoice(P, f));
+    const TARGETS = {
+      pitch: ['Pitch', 'Vibrato: the pitch wavers up and down, like a singer\'s vibrato.'],
+      volume: ['Volume', 'Tremolo: the volume pulses.'],
+      cutoff: ['Filter cutoff', 'A "wah" or wobble: the tone opens and closes. Speed it up for dubstep-style wobble bass.'],
+      position: ['Wave position', 'The timbre morphs through the wavetable, like section 2\'s sweep.'],
+    };
+    const seg = $('lfo-target');
+    for (const [k, [name]] of Object.entries(TARGETS)) seg.append(el('button', { type: 'button', 'data-t': k, text: name, onclick: () => { P.lfo.target = k; livePos = 2; inst.update(); draw(); } }));
+    function draw() {
+      for (const b of seg.children) b.setAttribute('aria-pressed', String(b.dataset.t === P.lfo.target));
+      $('lfo-rate-val').textContent = P.lfo.rate.toFixed(2) + ' Hz';
+      $('lfo-depth-val').textContent = Math.round(P.lfo.depth * 100) + '%';
+      $('lfo-desc').textContent = TARGETS[P.lfo.target][1];
+      $('lfo-viz-label').textContent = `${TARGETS[P.lfo.target][0]} over the last 3 seconds`;
+    }
+    $('lfo-rate').addEventListener('input', e => { P.lfo.rate = rateFrom(+e.target.value); inst.update(); draw(); });
+    $('lfo-depth').addEventListener('input', e => { P.lfo.depth = +e.target.value; inst.update(); draw(); });
+    const W = 520, H = 170, pad = 14, t0 = performance.now();
+    ticks.push(() => {
+      const now = (performance.now() - t0) / 1000;
+      const ys = [];
+      for (let i = 0; i <= 200; i++) {
+        const t = now - 3 + 3 * i / 200;
+        ys.push(P.lfo.depth * Math.sin(TAU * P.lfo.rate * t));
+      }
+      const d = ys.map((y, i) => `${i ? 'L' : 'M'}${(pad + (W - 2 * pad) * i / 200).toFixed(1)},${(H / 2 - y * (H / 2 - pad)).toFixed(1)}`).join('');
+      $('lfo-plot').replaceChildren(
+        el('svg:line', { class: 'axis', x1: pad, x2: W - pad, y1: H / 2, y2: H / 2 }),
+        el('svg:path', { class: 'wave alt', d }),
+        el('svg:circle', { class: 'dot', r: 6, cx: W - pad, cy: (H / 2 - ys[200] * (H / 2 - pad)).toFixed(1) }));
+      if (P.lfo.target === 'position' && inst.voices.size) {
+        livePos = 2.5 + 2.5 * P.lfo.depth * Math.sin(TAU * P.lfo.rate * now);
+        inst.update();
+      }
+    });
+    mountKeyboard($('card-lfo'), inst, { base: 57, drone: 57 });
+    draw();
+  }
+
+  // =====================================================================
+  // 6. FM
+  // =====================================================================
+  function besselJ(n, x) {
+    const k = Math.abs(n);
+    let sum = 0, term = Math.pow(x / 2, k);
+    for (let i = 1; i <= k; i++) term /= i;
+    for (let m = 0; m < 60; m++) {
+      sum += term;
+      term *= -(x * x / 4) / ((m + 1) * (m + 1 + k));
+      if (Math.abs(term) < 1e-12 && m > x) break;
+    }
+    return n < 0 && k % 2 ? -sum : sum;
+  }
+  {
+    const decayFrom = x => 0.05 + 3 * x * x;
+    const P = { fm: { cr: 1, mr: 1, index: 0, env: false, decay: decayFrom(0.5), sus: 0.12 }, amp: { a: 0.005, d: 0.2, s: 1, r: 0.25 } };
+    const inst = new Instrument(f => fmVoice(P, f));
+    const read = () => {
+      const coarse = +$('fm-coarse').value, fine = +$('fm-fine').value;
+      P.fm.mr = (coarse === 0 ? 0.5 : coarse) + fine;
+      P.fm.index = +$('fm-index').value;
+      P.fm.env = $('fm-env').checked;
+      P.fm.decay = decayFrom(+$('fm-decay').value);
+      $('fm-coarse-val').textContent = coarse === 0 ? '0.5' : coarse;
+      $('fm-fine-val').textContent = '+' + fine.toFixed(2) + `  (ratio ${P.fm.mr.toFixed(2)})`;
+      $('fm-index-val').textContent = P.fm.index.toFixed(2);
+      $('fm-decay-val').textContent = fmtS(P.fm.decay);
+      $('fm-decay').disabled = !P.fm.env;
+    };
+    let lastKey = '';
+    function draw(index) {
+      const key = `${P.fm.mr}|${index.toFixed(3)}`;
+      if (key === lastKey) return;
+      lastKey = key;
+      // Waveform: sin(2π·c·t + I·sin(2π·m·t)) over two periods of the note.
+      const ys = [];
+      for (let i = 0; i <= 500; i++) { const t = 2 * i / 500; ys.push(Math.sin(TAU * P.fm.cr * t + index * Math.sin(TAU * P.fm.mr * t))); }
+      drawWave($('fm-scope'), ys);
+      // Partials at c + k·m, with Bessel-function amplitudes J_k(I).
+      const comps = new Map();
+      for (let k = -30; k <= 30; k++) {
+        const f = P.fm.cr + k * P.fm.mr, a = besselJ(k, index);
+        const key2 = Math.abs(f).toFixed(3);
+        comps.set(key2, (comps.get(key2) || 0) + (f < 0 ? -a : a));
+      }
+      const W = 520, H = 150, L = 14, R = 14, B = 20, T = 8, FMAX = 16;
+      const sx = f => L + (W - L - R) * f / FMAX;
+      const kids = [el('svg:line', { class: 'axis', x1: L, x2: W - R, y1: H - B, y2: H - B })];
+      for (let h = 0; h <= FMAX; h += 2) kids.push(el('svg:text', { class: 'tick', x: sx(h), y: H - 5, 'text-anchor': 'middle', text: h }));
+      for (const [fs, a] of comps) {
+        const f = +fs, amp = Math.abs(a);
+        if (f > FMAX || amp < 0.004) continue;
+        const h = (H - B - T) * amp;
+        kids.push(el('svg:rect', { class: 'bar', x: (sx(f) - 3).toFixed(1), y: (H - B - h).toFixed(1), width: 6, height: h.toFixed(1), rx: 2, opacity: f === 0 ? 0.35 : 1 }));
+      }
+      $('fm-bars').replaceChildren(...kids);
+    }
+    const update = () => { read(); inst.update(); lastKey = ''; draw(P.fm.index); };
+    for (const id of ['fm-coarse', 'fm-fine', 'fm-index', 'fm-decay']) $(id).addEventListener('input', update);
+    $('fm-env').addEventListener('change', update);
+    ticks.push(() => {
+      if (!ctx || !P.fm.env) return;
+      const vs = [...inst.voices.values()];
+      const v = vs[vs.length - 1];
+      if (!v) { draw(P.fm.index); return; }
+      const t = Math.max(0, ctx.currentTime - v.t0);
+      draw(P.fm.index * (P.fm.sus + (1 - P.fm.sus) * Math.exp(-t / (P.fm.decay / 3))));
+    });
+    read();
+    mountKeyboard($('card-fm'), inst, { base: 57, drone: 57 });
+    draw(P.fm.index);
+  }
+
+  // Operator algorithm diagrams.
+  {
+    const ALGOS = [
+      { name: 'Stack', desc: 'D → C → B → A. Deep, complex tones.', ops: { D: [60, 20], C: [60, 70], B: [60, 120], A: [60, 170] }, mods: [['D', 'C'], ['C', 'B'], ['B', 'A']], car: ['A'] },
+      { name: 'Two pairs', desc: 'Two separate FM sounds layered.', ops: { B: [35, 70], A: [35, 140], D: [85, 70], C: [85, 140] }, mods: [['B', 'A'], ['D', 'C']], car: ['A', 'C'] },
+      { name: 'Three into one', desc: 'B, C, and D all modulate A.', ops: { B: [20, 70], C: [60, 70], D: [100, 70], A: [60, 150] }, mods: [['B', 'A'], ['C', 'A'], ['D', 'A']], car: ['A'] },
+      { name: 'All carriers', desc: 'No FM: four tones added up (additive).', ops: { A: [16, 120], B: [47, 120], C: [78, 120], D: [109, 120] }, mods: [], car: ['A', 'B', 'C', 'D'] },
+    ];
+    const S = 26;
+    for (const a of ALGOS) {
+      const svg = el('svg:svg', { viewBox: '0 0 125 230', role: 'img', 'aria-label': `${a.name}: ${a.desc}` });
+      const outY = 210;
+      for (const c of a.car) { const [x, y] = a.ops[c]; svg.append(el('svg:line', { class: 'out', x1: x, x2: x, y1: y + S / 2, y2: outY })); }
+      const xs = a.car.map(c => a.ops[c][0]);
+      svg.append(el('svg:line', { class: 'out', x1: Math.min(...xs) - 6, x2: Math.max(...xs) + 6, y1: outY, y2: outY }));
+      svg.append(el('svg:text', { class: 'outlbl', x: 62, y: outY + 15, text: 'out' }));
+      for (const [m, c] of a.mods) {
+        const [x1, y1] = a.ops[m], [x2, y2] = a.ops[c];
+        const len = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+        const sx = x1 + ux * (S / 2 + 2) / Math.max(Math.abs(uy), 0.5), sy = y1 + S / 2 + 1;
+        const ex = x2 - ux * (S / 2 + 4) / Math.max(Math.abs(uy), 0.5), ey = y2 - S / 2 - 3;
+        svg.append(el('svg:path', { class: 'arrow', d: `M${sx},${sy} L${ex},${ey} M${ex - uy * 5 - ux * 6},${ey + ux * 5 - uy * 6} L${ex},${ey} L${ex + uy * 5 - ux * 6},${ey - ux * 5 - uy * 6}` }));
+      }
+      for (const [op, [x, y]] of Object.entries(a.ops)) {
+        svg.append(el('svg:g', { class: 'op' + (a.car.includes(op) ? ' car' : '') },
+          el('svg:rect', { x: x - S / 2, y: y - S / 2, width: S, height: S, rx: 5 }),
+          el('svg:text', { x, y, text: op })));
+      }
+      $('algos').append(el('figure', {}, svg, el('figcaption', {}, el('b', { text: a.name }), a.desc)));
+    }
+  }
+
+  // =====================================================================
+  // 7. Presets
+  // =====================================================================
+  {
+    const PRESETS = {
+      Pluck: {
+        base: 60,
+        P: { frame: () => frameAt(2), filter: { type: 'lowpass', cutoff: 280, q: 4 }, fenv: { a: 0.001, d: 0.32, s: 0, r: 0.3, amt: 4.6 }, amp: { a: 0.002, d: 0.55, s: 0, r: 0.35 } },
+        how: '<p><span class="tag">Idea</span> A bright saw that gets dark almost immediately. The filter envelope does nearly all the work.</p><p><span class="tag">In Wavetable</span> Pick a saw-like wavetable. Turn Filter 1 (low-pass) down low, then in the Matrix give <strong>Env 2</strong> a positive amount on Filter 1\'s frequency. Set Env 2 and Amp to zero attack, a short decay, and zero sustain.</p>',
+      },
+      Pad: {
+        base: 60,
+        P: { posLfo: true, frame: null, unison: 3, detune: 14, filter: { type: 'lowpass', cutoff: 1600, q: 1.2 }, amp: { a: 1.2, d: 1, s: 0.85, r: 2.2 }, gain: 0.8 },
+        how: '<p><span class="tag">Idea</span> Slow in, slow out, and always moving: the wavetable position drifts, and several detuned copies thicken it.</p><p><span class="tag">In Wavetable</span> In the Matrix, point <strong>LFO 1</strong> at Osc 1 Position with a slow rate. Turn on <strong>Unison</strong> (Classic mode) with a little amount. Give Amp an attack around a second and a long release.</p>',
+      },
+      Bass: {
+        base: 36,
+        P: { frame: () => frameAt(3), sub: 0.7, filter: { type: 'lowpass', cutoff: 200, q: 6 }, fenv: { a: 0.002, d: 0.22, s: 0.15, r: 0.15, amt: 3 }, amp: { a: 0.003, d: 0.3, s: 0.8, r: 0.12 } },
+        how: '<p><span class="tag">Idea</span> A square wave plus a sub oscillator an octave down, through a resonant low-pass that snaps open on each note.</p><p><span class="tag">In Wavetable</span> Choose a square-like wavetable and switch on the <strong>Sub</strong> oscillator. Set Filter 1 to low-pass at 24 dB with some resonance, and route Env 2 to its frequency with a short decay. Play it low.</p>',
+      },
+      Bell: {
+        base: 72,
+        P: { fm: { cr: 1, mr: 3.5, index: 5, env: true, decay: 2.2, sus: 0 }, amp: { a: 0.002, d: 4, s: 0, r: 2.5 }, gain: 0.9 },
+        how: '<p><span class="tag">Idea</span> FM at a non-whole ratio (3.5), so the partials don\'t line up with the pitch, which sounds metallic. The modulation fades away, so each strike starts clangy and rings out pure.</p><p><span class="tag">In Operator</span> Use an algorithm where B modulates A. Set B to a ratio of 3.5 (Coarse 3 plus Fine) and turn its Level up. Give B\'s envelope a decay of a couple of seconds, and A a long decay with zero sustain.</p>',
+      },
+      'E-piano': {
+        base: 60,
+        P: { fm: { cr: 1, mr: 1, index: 3.2, env: true, decay: 0.55, sus: 0.12 }, amp: { a: 0.002, d: 1.8, s: 0.12, r: 0.5 } },
+        how: '<p><span class="tag">Idea</span> FM at a 1:1 ratio gives a harmonic tone. A short burst of modulation at the start gives the "bark" of an electric piano\'s attack, then it settles into something close to a sine.</p><p><span class="tag">In Operator</span> B modulating A, both at Coarse 1. Give B a fast decay to a low sustain, so the brightness is all in the attack. Velocity on B\'s level (the Vel control in its envelope) makes harder hits brighter.</p>',
+      },
+    };
+    let current = 'Pluck', livePos = 1.5;
+    const t0 = performance.now();
+    const inst = new Instrument(f => {
+      const p = PRESETS[current].P;
+      return p.fm ? fmVoice(p, f) : subVoice(p, f);
+    });
+    PRESETS.Pad.P.frame = () => frameAt(Math.round(livePos * 50) / 50);
+    let card;
+    function choose(name) {
+      inst.allOff();
+      current = name;
+      for (const b of $('presets').children) b.setAttribute('aria-pressed', String(b.dataset.p === name));
+      $('recipe').innerHTML = `<h4>${name}</h4>` + PRESETS[name].how;
+      if (card) card.setBase(PRESETS[name].base);
+    }
+    for (const name of Object.keys(PRESETS)) $('presets').append(el('button', { type: 'button', 'data-p': name, text: name, onclick: () => choose(name) }));
+    card = mountKeyboard($('card-play'), inst, { base: 60, octaves: true });
+    choose('Pluck');
+    const buf = new Float32Array(2048);
+    let idleDrawn = false;
+    ticks.push(() => {
+      if (current === 'Pad' && inst.voices.size) {
+        livePos = 1.5 + 1.2 * Math.sin((performance.now() - t0) / 1000 * TAU * 0.15);
+        inst.update();
+      }
+      const svg = $('play-scope');
+      if (!analyser || !inst.busy) {
+        if (!idleDrawn) { drawWave(svg, new Array(200).fill(0)); idleDrawn = true; }
+        return;
+      }
+      idleDrawn = false;
+      analyser.getFloatTimeDomainData(buf);
+      let start = 0;
+      for (let i = 1; i < 1024; i++) if (buf[i - 1] <= 0 && buf[i] > 0) { start = i; break; }
+      const ys = [];
+      for (let i = 0; i < 700; i += 2) ys.push(clamp(buf[start + i] * 2.2, -1, 1));
+      drawWave(svg, ys);
+    });
+  }
+  </script>
+</body>
+</html>
